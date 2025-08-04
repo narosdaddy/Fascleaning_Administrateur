@@ -169,15 +169,54 @@
               </td>
               <td class="table-cell">
                 <div class="flex items-center space-x-2">
+                  <!-- Démarrer -->
+                  <button
+                    v-if="tournee.statut === 'PLANIFIEE'"
+                    @click="demarrerTournee(tournee.id)"
+                    class="text-blue-600 hover:text-blue-900"
+                    title="Démarrer"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                  </button>
+                  
+                  <!-- Terminer -->
+                  <button
+                    v-if="tournee.statut === 'EN_COURS'"
+                    @click="terminerTournee(tournee.id)"
+                    class="text-green-600 hover:text-green-900"
+                    title="Terminer"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                  </button>
+                  
+                  <!-- Annuler -->
+                  <button
+                    v-if="['PLANIFIEE', 'EN_COURS'].includes(tournee.statut)"
+                    @click="annulerTournee(tournee.id)"
+                    class="text-red-600 hover:text-red-900"
+                    title="Annuler"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                  </button>
+                  
+                  <!-- Modifier -->
                   <button
                     @click="editTournee(tournee)"
-                    class="text-primary-600 hover:text-primary-900"
+                    class="text-indigo-600 hover:text-indigo-900"
                     title="Modifier"
                   >
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                     </svg>
                   </button>
+                  
+                  <!-- Supprimer -->
                   <button
                     @click="deleteTournee(tournee.id)"
                     class="text-red-600 hover:text-red-900"
@@ -266,9 +305,70 @@ const loadTournees = async () => {
     tournees.value = response.data
     calculateStats()
   } catch (error) {
+    console.error('Erreur lors du chargement des tournées:', error)
     toast.error('Erreur lors du chargement des tournées')
   } finally {
     isLoading.value = false
+  }
+}
+
+const loadStats = async () => {
+  try {
+    const response = await tourneesAPI.getStatistiques()
+    stats.value = response.data
+  } catch (error) {
+    console.error('Erreur lors du chargement des statistiques:', error)
+    calculateStats()
+  }
+}
+
+const demarrerTournee = async (id) => {
+  try {
+    await tourneesAPI.demarrer(id)
+    toast.success('Tournée démarrée avec succès')
+    await loadTournees()
+    await loadStats()
+  } catch (error) {
+    console.error('Erreur lors du démarrage de la tournée:', error)
+    toast.error('Erreur lors du démarrage de la tournée')
+  }
+}
+
+const terminerTournee = async (id) => {
+  try {
+    await tourneesAPI.terminer(id)
+    toast.success('Tournée terminée avec succès')
+    await loadTournees()
+    await loadStats()
+  } catch (error) {
+    console.error('Erreur lors de la finalisation de la tournée:', error)
+    toast.error('Erreur lors de la finalisation de la tournée')
+  }
+}
+
+const annulerTournee = async (id) => {
+  const raison = prompt('Raison de l\'annulation:')
+  if (!raison) return
+  
+  try {
+    await tourneesAPI.annuler(id, { raison })
+    toast.success('Tournée annulée avec succès')
+    await loadTournees()
+    await loadStats()
+  } catch (error) {
+    console.error('Erreur lors de l\'annulation de la tournée:', error)
+    toast.error('Erreur lors de l\'annulation de la tournée')
+  }
+}
+
+const assignerAgent = async (tourneeId, agentId) => {
+  try {
+    await tourneesAPI.assignerAgent(tourneeId, { agentId })
+    toast.success('Agent assigné avec succès')
+    await loadTournees()
+  } catch (error) {
+    console.error('Erreur lors de l\'assignation de l\'agent:', error)
+    toast.error('Erreur lors de l\'assignation de l\'agent')
   }
 }
 
@@ -353,6 +453,6 @@ const handleTourneeSaved = async () => {
 
 // Lifecycle
 onMounted(async () => {
-  await Promise.all([loadTournees(), loadAgents()])
+  await Promise.all([loadTournees(), loadAgents(), loadStats()])
 })
 </script> 

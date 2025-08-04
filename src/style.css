@@ -52,4 +52,26 @@
   .table-cell {
     @apply px-6 py-4 whitespace-nowrap text-sm text-gray-900;
   }
+  
+  /* Styles pour les modals - s'assurer qu'ils sont toujours au-dessus */
+  .modal-overlay {
+    z-index: 9998 !important;
+  }
+  
+  .modal-content {
+    z-index: 9999 !important;
+  }
+  
+  /* S'assurer que Leaflet ne se superpose pas aux modals */
+  .leaflet-container {
+    z-index: 1 !important;
+  }
+  
+  .leaflet-control-container {
+    z-index: 2 !important;
+  }
+  
+  .leaflet-popup {
+    z-index: 3 !important;
+  }
 } 

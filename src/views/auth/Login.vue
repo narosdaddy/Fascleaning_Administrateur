@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-6">
-    <div class="text-center">
+    <div class="flex flex-col items-center">
       <h3 class="text-lg font-medium text-gray-900">Connexion</h3>
       <p class="mt-1 text-sm text-gray-600">
         Connectez-vous à votre compte d'administration
@@ -75,6 +75,14 @@
         <p><strong>Agent:</strong> agent1 / password</p>
         <p><strong>Client:</strong> client1 / password</p>
       </div>
+      
+      <!-- Bouton de nettoyage temporaire -->
+      <button
+        @click="clearStorage"
+        class="mt-4 w-full px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 text-sm"
+      >
+        🔄 Nettoyer le localStorage (Debug)
+      </button>
     </div>
   </div>
 </template>
@@ -105,5 +113,11 @@ const handleLogin = async () => {
   if (success) {
     router.push('/dashboard')
   }
+}
+
+const clearStorage = () => {
+  localStorage.clear()
+  console.log('localStorage cleared.')
+  alert('localStorage cleared.')
 }
 </script> 

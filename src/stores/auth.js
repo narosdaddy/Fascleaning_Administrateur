@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/services/api'
+import webSocketService from '@/services/websocket'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -32,6 +33,14 @@ export const useAuthStore = defineStore('auth', () => {
       
       // Configurer le token pour les futures requêtes
       api.defaults.headers.common['Authorization'] = `Bearer ${authToken}`
+      
+      // Se connecter au WebSocket
+      try {
+        await webSocketService.connect(userData.id)
+        console.log('WebSocket connecté avec succès')
+      } catch (error) {
+        console.error('Erreur de connexion WebSocket:', error)
+      }
       
       toast.success('Connexion réussie !')
       return true
@@ -72,6 +81,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const logout = () => {
+    // Se déconnecter du WebSocket
+    webSocketService.disconnect()
+    
     // Supprimer les données de session
     token.value = null
     user.value = null
@@ -81,34 +93,76 @@ export const useAuthStore = defineStore('auth', () => {
     // Supprimer le header d'autorisation
     delete api.defaults.headers.common['Authorization']
     
+    console.log('Déconnexion effectuée - localStorage nettoyé')
     toast.success('Déconnexion réussie')
+  }
+
+  const clearStorage = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    token.value = null
+    user.value = null
+    delete api.defaults.headers.common['Authorization']
+    console.log('Storage forcément nettoyé')
   }
 
   const checkAuth = () => {
     const storedToken = localStorage.getItem('token')
     const storedUser = localStorage.getItem('user')
     
+    console.log('🔍 Vérification d\'authentification...')
+    console.log('Token présent:', !!storedToken)
+    console.log('User présent:', !!storedUser)
+    
     if (storedToken && storedUser) {
       try {
+        // Vérification basique du token (présence, format)
         const userData = JSON.parse(storedUser)
+        
+        // Vérifier que le token a un format valide (3 parties séparées par des points)
+        if (!storedToken.includes('.') || storedToken.split('.').length !== 3) {
+          console.log('❌ Token invalide (format incorrect), déconnexion...')
+          logout()
+          return false
+        }
+        
+        // Vérifier l'expiration du token JWT
+        try {
+          const payload = JSON.parse(atob(storedToken.split('.')[1]))
+          if (payload.exp && Date.now() >= payload.exp * 1000) {
+            // Token expiré
+            console.log('❌ Token expiré, déconnexion...')
+            logout()
+            return false
+          }
+        } catch (jwtError) {
+          console.log('❌ Erreur de décodage JWT, déconnexion...', jwtError)
+          logout()
+          return false
+        }
+        
+        // Vérifier que les données utilisateur sont valides
+        if (!userData.id || !userData.username || !userData.role) {
+          console.log('❌ Données utilisateur invalides, déconnexion...')
+          logout()
+          return false
+        }
+        
         token.value = storedToken
         user.value = userData
         api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`
+        
+        console.log('✅ Authentification valide pour:', userData.username, 'Role:', userData.role)
         return true
       } catch (e) {
         // Si erreur de parsing, nettoyer le localStorage
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        token.value = null
-        user.value = null
-        delete api.defaults.headers.common['Authorization']
+        console.log('❌ Erreur de parsing du token, déconnexion...', e)
+        logout()
         return false
       }
     } else {
-      // Nettoyer l'état si pas de données
-      token.value = null
-      user.value = null
-      delete api.defaults.headers.common['Authorization']
+      // Nettoyer l'état si pas de données (sans déconnexion automatique)
+      console.log('ℹ️ Aucun token ou utilisateur trouvé dans le localStorage')
       return false
     }
   }
@@ -149,6 +203,7 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     logout,
     checkAuth,
-    updateProfile
+    updateProfile,
+    clearStorage
   }
 }) 

@@ -113,6 +113,7 @@ export const pointsCollecteAPI = {
   getByNiveauRemplissage: (seuil) => 
     api.get(`/points-collecte/niveau-remplissage?seuil=${seuil}`),
   getNecessitantCollecte: () => api.get('/points-collecte/necessitant-collecte'),
+  getStatistiques: () => api.get('/points-collecte/statistiques'),
   create: (pointData) => api.post('/points-collecte', pointData),
   update: (id, pointData) => api.put(`/points-collecte/${id}`, pointData),
   delete: (id) => api.delete(`/points-collecte/${id}`),
@@ -121,39 +122,112 @@ export const pointsCollecteAPI = {
   updateDerniereCollecte: (id) => api.patch(`/points-collecte/${id}/derniere-collecte`),
 }
 
-// Collectes (à implémenter quand l'API sera disponible)
+// Collectes
 export const collectesAPI = {
   getAll: () => api.get('/collectes'),
   getById: (id) => api.get(`/collectes/${id}`),
+  getByPointCollecte: (pointCollecteId) => api.get(`/collectes/point-collecte/${pointCollecteId}`),
+  getByAgent: (agentId) => api.get(`/collectes/agent/${agentId}`),
+  getByStatut: (statut) => api.get(`/collectes/statut/${statut}`),
+  getByPeriode: (debut, fin) => api.get(`/collectes/periode?debut=${debut}&fin=${fin}`),
+  getDuJour: () => api.get('/collectes/jour'),
+  getDeLaSemaine: () => api.get('/collectes/semaine'),
+  getDuMois: () => api.get('/collectes/mois'),
+  getTop: () => api.get('/collectes/top'),
+  getStatistiques: () => api.get('/collectes/statistiques'),
   create: (collecteData) => api.post('/collectes', collecteData),
   update: (id, collecteData) => api.put(`/collectes/${id}`, collecteData),
   delete: (id) => api.delete(`/collectes/${id}`),
+  demarrer: (id) => api.patch(`/collectes/${id}/demarrer`),
+  terminer: (id, data) => api.patch(`/collectes/${id}/terminer`, data),
+  annuler: (id, data) => api.patch(`/collectes/${id}/annuler`, data),
+  rechercher: (params) => api.get('/collectes/recherche', { params }),
 }
 
-// Tournées (à implémenter quand l'API sera disponible)
+// Tournées
 export const tourneesAPI = {
   getAll: () => api.get('/tournees'),
   getById: (id) => api.get(`/tournees/${id}`),
+  getByAgent: (agentId) => api.get(`/tournees/agent/${agentId}`),
+  getByStatut: (statut) => api.get(`/tournees/statut/${statut}`),
+  getByPeriode: (debut, fin) => api.get(`/tournees/periode?debut=${debut}&fin=${fin}`),
+  getDuJour: () => api.get('/tournees/jour'),
+  getDeLaSemaine: () => api.get('/tournees/semaine'),
+  getFutures: () => api.get('/tournees/futures'),
+  search: (keyword) => api.get(`/tournees/recherche?keyword=${keyword}`),
+  getStatistiques: () => api.get('/tournees/statistiques'),
   create: (tourneeData) => api.post('/tournees', tourneeData),
   update: (id, tourneeData) => api.put(`/tournees/${id}`, tourneeData),
   delete: (id) => api.delete(`/tournees/${id}`),
+  demarrer: (id) => api.patch(`/tournees/${id}/demarrer`),
+  terminer: (id) => api.patch(`/tournees/${id}/terminer`),
+  annuler: (id, data) => api.patch(`/tournees/${id}/annuler`, data),
+  assignerAgent: (id, data) => api.patch(`/tournees/${id}/assigner-agent`, data),
 }
 
-// Notifications (à implémenter quand l'API sera disponible)
+// Notifications
 export const notificationsAPI = {
   getAll: () => api.get('/notifications'),
   getById: (id) => api.get(`/notifications/${id}`),
-  markAsRead: (id) => api.patch(`/notifications/${id}/read`),
+  getByUtilisateur: (utilisateurId) => api.get(`/notifications/utilisateur/${utilisateurId}`),
+  getNonLuesByUtilisateur: (utilisateurId) => api.get(`/notifications/utilisateur/${utilisateurId}/non-lues`),
+  getByType: (type) => api.get(`/notifications/type/${type}`),
+  getByStatut: (statut) => api.get(`/notifications/statut/${statut}`),
+  getRecentes: () => api.get('/notifications/recentes'),
+  getStatistiques: () => api.get('/notifications/statistiques'),
+  getNombreNonLues: (utilisateurId) => api.get(`/notifications/utilisateur/${utilisateurId}/nombre-non-lues`),
+  create: (notificationData) => api.post('/notifications', notificationData),
+  createSysteme: (data) => api.post('/notifications/systeme', data),
+  createAgents: (data) => api.post('/notifications/agents', data),
+  marquerCommeLue: (id) => api.patch(`/notifications/${id}/marquer-lue`),
+  marquerToutesCommeLues: (utilisateurId) => api.patch(`/notifications/utilisateur/${utilisateurId}/marquer-toutes-lues`),
+  archiver: (id) => api.patch(`/notifications/${id}/archiver`),
   delete: (id) => api.delete(`/notifications/${id}`),
+  deleteArchivees: (utilisateurId) => api.delete(`/notifications/utilisateur/${utilisateurId}/archivees`),
 }
 
-// Réclamations (à implémenter quand l'API sera disponible)
+// Réclamations
 export const reclamationsAPI = {
   getAll: () => api.get('/reclamations'),
   getById: (id) => api.get(`/reclamations/${id}`),
+  getByUtilisateur: (utilisateurId) => api.get(`/reclamations/utilisateur/${utilisateurId}`),
+  getByPointCollecte: (pointCollecteId) => api.get(`/reclamations/point-collecte/${pointCollecteId}`),
+  getByType: (type) => api.get(`/reclamations/type/${type}`),
+  getByStatut: (statut) => api.get(`/reclamations/statut/${statut}`),
+  getByPriorite: (priorite) => api.get(`/reclamations/priorite/${priorite}`),
+  getUrgentes: () => api.get('/reclamations/urgentes'),
+  getOuvertes: () => api.get('/reclamations/ouvertes'),
+  getRecentes: () => api.get('/reclamations/recentes'),
+  getStatistiques: () => api.get('/reclamations/statistiques'),
   create: (reclamationData) => api.post('/reclamations', reclamationData),
   update: (id, reclamationData) => api.put(`/reclamations/${id}`, reclamationData),
   delete: (id) => api.delete(`/reclamations/${id}`),
+  assignerAgent: (id, data) => api.patch(`/reclamations/${id}/assigner-agent`, data),
+  repondre: (id, data) => api.patch(`/reclamations/${id}/repondre`, data),
+  resoudre: (id, data) => api.patch(`/reclamations/${id}/resoudre`, data),
+  fermer: (id) => api.patch(`/reclamations/${id}/fermer`),
+}
+
+// Géolocalisation
+export const geolocalisationAPI = {
+  getStatistiques: () => api.get('/geolocalisation/stats'),
+  getPointsDansRayon: (lat, lon, rayon = 10) => api.get(`/geolocalisation/points-dans-rayon?lat=${lat}&lon=${lon}&rayonKm=${rayon}`),
+  getPointLePlusProche: (lat, lon) => api.get(`/geolocalisation/point-le-plus-proche?lat=${lat}&lon=${lon}`),
+  optimiserItineraire: (latDepart, lonDepart, pointIds) => api.post(`/geolocalisation/optimiser-itineraire?latDepart=${latDepart}&lonDepart=${lonDepart}`, pointIds),
+  calculerDistance: (lat1, lon1, lat2, lon2) => api.get(`/geolocalisation/distance?lat1=${lat1}&lon1=${lon1}&lat2=${lat2}&lon2=${lon2}`),
+  validerCoordonnees: (latitude, longitude) => api.get(`/geolocalisation/valider-coordonnees?latitude=${latitude}&longitude=${longitude}`),
+  geocoderAdresse: (adresse) => api.get(`/geolocalisation/geocoder?adresse=${encodeURIComponent(adresse)}`),
+}
+
+// Export
+export const exportAPI = {
+  exportCollectesPDF: (dateDebut, dateFin) => api.get(`/export/collectes/pdf?dateDebut=${dateDebut}&dateFin=${dateFin}`, { responseType: 'blob' }),
+  exportCollectesExcel: (dateDebut, dateFin) => api.get(`/export/collectes/excel?dateDebut=${dateDebut}&dateFin=${dateFin}`, { responseType: 'blob' }),
+  exportTourneesPDF: (dateDebut, dateFin) => api.get(`/export/tournees/pdf?dateDebut=${dateDebut}&dateFin=${dateFin}`, { responseType: 'blob' }),
+  exportTourneesExcel: (dateDebut, dateFin) => api.get(`/export/tournees/excel?dateDebut=${dateDebut}&dateFin=${dateFin}`, { responseType: 'blob' }),
+  exportPointsCollectePDF: () => api.get('/export/points-collecte/pdf', { responseType: 'blob' }),
+  exportPointsCollecteExcel: () => api.get('/export/points-collecte/excel', { responseType: 'blob' }),
+  exportRapportCompletPDF: (dateDebut, dateFin) => api.get(`/export/rapport-complet/pdf?dateDebut=${dateDebut}&dateFin=${dateFin}`, { responseType: 'blob' }),
 }
 
 export default api 

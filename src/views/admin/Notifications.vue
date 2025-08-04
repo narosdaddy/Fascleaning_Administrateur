@@ -6,10 +6,16 @@
         <p class="text-gray-600">Gérez les notifications système</p>
       </div>
       <div class="flex items-center space-x-4">
+        <button @click="showCreateModal = true" class="btn-primary">
+          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+          </svg>
+          Nouvelle notification
+        </button>
         <button @click="markAllAsRead" class="btn-secondary">
           Tout marquer comme lu
         </button>
-        <button @click="refreshNotifications" class="btn-primary">
+        <button @click="refreshNotifications" class="btn-secondary">
           Actualiser
         </button>
       </div>
@@ -116,6 +122,13 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal de création -->
+    <NotificationModal
+      v-if="showCreateModal"
+      @close="showCreateModal = false"
+      @saved="notificationSauvegardee"
+    />
   </div>
 </template>
 
@@ -124,6 +137,8 @@ import { ref, computed, onMounted } from 'vue'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useToast } from 'vue-toastification'
+import { notificationsAPI } from '@/services/api'
+import NotificationModal from '@/components/NotificationModal.vue'
 import {
   BellIcon,
   ExclamationTriangleIcon,
@@ -135,45 +150,13 @@ const toast = useToast()
 
 // État
 const notifications = ref([])
+const isLoading = ref(false)
 const searchQuery = ref('')
 const typeFilter = ref('')
 const statusFilter = ref('')
+const showCreateModal = ref(false)
 
-// Notifications de test
-const mockNotifications = [
-  {
-    id: 1,
-    titre: 'Nouvelle tournée assignée',
-    message: 'Vous avez une nouvelle tournée planifiée pour demain matin.',
-    type: 'TOURNEE_ASSIGNEE',
-    statut: 'NON_LUE',
-    dateCreation: new Date(Date.now() - 2 * 60 * 60 * 1000) // 2 heures ago
-  },
-  {
-    id: 2,
-    titre: 'Point de collecte plein',
-    message: 'Le point de collecte Centre-Ville nécessite une collecte urgente.',
-    type: 'PROBLEME_DETECTE',
-    statut: 'NON_LUE',
-    dateCreation: new Date(Date.now() - 4 * 60 * 60 * 1000) // 4 heures ago
-  },
-  {
-    id: 3,
-    titre: 'Rappel collecte',
-    message: 'N\'oubliez pas de sortir vos poubelles demain.',
-    type: 'RAPPEL',
-    statut: 'LUE',
-    dateCreation: new Date(Date.now() - 6 * 60 * 60 * 1000) // 6 heures ago
-  },
-  {
-    id: 4,
-    titre: 'Mise à jour système',
-    message: 'Le système a été mis à jour avec succès.',
-    type: 'SYSTEME',
-    statut: 'LUE',
-    dateCreation: new Date(Date.now() - 24 * 60 * 60 * 1000) // 1 jour ago
-  }
-]
+
 
 // Computed
 const filteredNotifications = computed(() => {
@@ -199,9 +182,17 @@ const filteredNotifications = computed(() => {
 })
 
 // Méthodes
-const loadNotifications = () => {
-  // Simuler le chargement des notifications
-  notifications.value = [...mockNotifications]
+const loadNotifications = async () => {
+  try {
+    isLoading.value = true
+    const response = await notificationsAPI.getAll()
+    notifications.value = response.data
+  } catch (error) {
+    console.error('Erreur lors du chargement des notifications:', error)
+    toast.error('Erreur lors du chargement des notifications')
+  } finally {
+    isLoading.value = false
+  }
 }
 
 const getTypeLabel = (type) => {
@@ -240,25 +231,22 @@ const formatDate = (date) => {
 
 const markAsRead = async (notificationId) => {
   try {
-    // Simuler l'appel API
-    const notification = notifications.value.find(n => n.id === notificationId)
-    if (notification) {
-      notification.statut = 'LUE'
-    }
+    await notificationsAPI.marquerCommeLue(notificationId)
+    await loadNotifications()
     toast.success('Notification marquée comme lue')
   } catch (error) {
+    console.error('Erreur lors du marquage comme lu:', error)
     toast.error('Erreur lors de la mise à jour')
   }
 }
 
 const markAllAsRead = async () => {
   try {
-    // Simuler l'appel API
-    notifications.value.forEach(notification => {
-      notification.statut = 'LUE'
-    })
+    await notificationsAPI.marquerToutesCommeLues()
+    await loadNotifications()
     toast.success('Toutes les notifications ont été marquées comme lues')
   } catch (error) {
+    console.error('Erreur lors du marquage de toutes les notifications:', error)
     toast.error('Erreur lors de la mise à jour')
   }
 }
@@ -269,21 +257,28 @@ const deleteNotification = async (notificationId) => {
   }
 
   try {
-    // Simuler l'appel API
-    notifications.value = notifications.value.filter(n => n.id !== notificationId)
+    await notificationsAPI.delete(notificationId)
+    await loadNotifications()
     toast.success('Notification supprimée')
   } catch (error) {
+    console.error('Erreur lors de la suppression:', error)
     toast.error('Erreur lors de la suppression')
   }
 }
 
-const refreshNotifications = () => {
-  loadNotifications()
+const refreshNotifications = async () => {
+  await loadNotifications()
   toast.success('Notifications actualisées')
 }
 
+const notificationSauvegardee = async () => {
+  await loadNotifications()
+  showCreateModal.value = false
+  toast.success('Notification créée avec succès')
+}
+
 // Lifecycle
-onMounted(() => {
-  loadNotifications()
+onMounted(async () => {
+  await loadNotifications()
 })
 </script> 

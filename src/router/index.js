@@ -18,11 +18,12 @@ import Collectes from '@/views/admin/Collectes.vue'
 import Statistics from '@/views/admin/Statistics.vue'
 import Notifications from '@/views/admin/Notifications.vue'
 import Profile from '@/views/admin/Profile.vue'
+import Map from '@/views/admin/Map.vue'
 
 const routes = [
   {
     path: '/',
-    redirect: '/dashboard'
+    redirect: '/login'
   },
   {
     path: '/login',
@@ -103,6 +104,16 @@ const routes = [
     }
   },
   {
+    path: '/map',
+    name: 'Map',
+    component: Map,
+    meta: {
+      layout: 'admin',
+      requiresAuth: true,
+      requiresAdmin: true
+    }
+  },
+  {
     path: '/notifications',
     name: 'Notifications',
     component: Notifications,
@@ -136,24 +147,56 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   
-  // Vérifier l'authentification si nécessaire
-  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+  // Vérifier si on veut forcer la déconnexion
+  if (to.query.logout === 'true') {
+    console.log('🔄 Déconnexion forcée via URL')
+    authStore.clearStorage()
     next('/login')
     return
   }
   
-  // Rediriger les utilisateurs connectés depuis les pages d'auth
-  if (to.meta.requiresGuest && authStore.isAuthenticated) {
+  // Vérifier l'authentification à chaque navigation (sauf sur la page de login)
+  let isStillAuthenticated = false
+  
+  if (to.path !== '/login') {
+    isStillAuthenticated = authStore.checkAuth()
+  } else {
+    // Sur la page de login, vérifier seulement si un token existe sans déclencher de déconnexion
+    const storedToken = localStorage.getItem('token')
+    const storedUser = localStorage.getItem('user')
+    isStillAuthenticated = !!(storedToken && storedUser)
+  }
+  
+  console.log('Navigation vers:', to.path, 'Authentifié:', isStillAuthenticated)
+
+  // Si la route nécessite une authentification et l'utilisateur n'est pas connecté
+  if (to.meta.requiresAuth && !isStillAuthenticated) {
+    console.log('Redirection vers login - authentification requise')
+    next('/login')
+    return
+  }
+
+  // Si l'utilisateur est connecté et essaie d'accéder aux pages d'auth
+  if (to.meta.requiresGuest && isStillAuthenticated) {
+    console.log('Redirection vers dashboard - utilisateur déjà connecté')
     next('/dashboard')
     return
   }
-  
+
   // Vérifier les permissions admin
   if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    console.log('Redirection vers dashboard - permissions admin requises')
     next('/dashboard')
     return
   }
-  
+
+  // Si on va vers la page d'accueil et l'utilisateur est connecté, rediriger vers dashboard
+  if (to.path === '/' && isStillAuthenticated) {
+    console.log('Redirection vers dashboard depuis la page d\'accueil')
+    next('/dashboard')
+    return
+  }
+
   next()
 })
 

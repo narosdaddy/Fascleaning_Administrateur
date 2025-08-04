@@ -56,12 +56,22 @@
 
           <!-- Actions du header -->
           <div class="flex items-center space-x-4">
+            <!-- Indicateur WebSocket -->
+            <div class="flex items-center space-x-2">
+              <div 
+                :class="[
+                  'w-3 h-3 rounded-full',
+                  webSocketConnected ? 'bg-green-500' : 'bg-red-500'
+                ]"
+                :title="webSocketConnected ? 'WebSocket connecté' : 'WebSocket déconnecté'"
+              ></div>
+              <span class="text-xs text-gray-500">
+                {{ webSocketConnected ? 'En ligne' : 'Hors ligne' }}
+              </span>
+            </div>
+
             <!-- Notifications -->
-            <button class="p-2 text-gray-400 hover:text-gray-500 hover:bg-gray-100 rounded-full">
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zM10.5 3.75a6 6 0 0 1 0 12h-9a6 6 0 0 1 0-12h9z"></path>
-              </svg>
-            </button>
+            <NotificationBell />
 
             <!-- Recherche -->
             <button class="p-2 text-gray-400 hover:text-gray-500 hover:bg-gray-100 rounded-full">
@@ -122,6 +132,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import webSocketService from '@/services/websocket'
+import NotificationBell from '@/components/NotificationBell.vue'
 import {
   HomeIcon,
   UsersIcon,
@@ -131,7 +143,8 @@ import {
   BellIcon,
   CogIcon,
   ClipboardDocumentListIcon,
-  DocumentTextIcon
+  DocumentTextIcon,
+  MapIcon
 } from '@heroicons/vue/24/outline'
 
 const route = useRoute()
@@ -140,12 +153,14 @@ const authStore = useAuthStore()
 
 const sidebarOpen = ref(true) // Visible par défaut
 const userMenuOpen = ref(false)
+const webSocketConnected = ref(false)
 
 // Navigation items
 const navigationItems = [
   { name: 'Dashboard', href: '/dashboard', label: 'Tableau de bord', icon: HomeIcon },
   { name: 'Users', href: '/users', label: 'Utilisateurs', icon: UsersIcon },
   { name: 'PointsCollecte', href: '/points-collecte', label: 'Points de collecte', icon: MapPinIcon },
+  { name: 'Map', href: '/map', label: 'Cartographie', icon: MapIcon },
   { name: 'Tournees', href: '/tournees', label: 'Tournées', icon: TruckIcon },
   { name: 'Collectes', href: '/collectes', label: 'Collectes', icon: ClipboardDocumentListIcon },
   { name: 'Statistics', href: '/statistics', label: 'Statistiques', icon: ChartBarIcon },
@@ -185,6 +200,19 @@ onMounted(() => {
   if (window.innerWidth >= 1024) {
     sidebarOpen.value = true
   }
+  
+  // Surveiller l'état de la connexion WebSocket
+  const checkWebSocketStatus = () => {
+    webSocketConnected.value = webSocketService.isConnected()
+  }
+  
+  // Vérifier le statut toutes les 2 secondes
+  const interval = setInterval(checkWebSocketStatus, 2000)
+  
+  // Nettoyer l'intervalle lors du démontage
+  onUnmounted(() => {
+    clearInterval(interval)
+  })
 })
 
 onUnmounted(() => {
